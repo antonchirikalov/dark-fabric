@@ -1,0 +1,3 @@
+# SSH allowed signers (git gpg.ssh.allowedSignersFile format). Operator-owned.
+# operator namespaces="git" ssh-ed25519 AAAA... you@example
+# ci namespaces="git" ssh-ed25519 AAAA... factory-ci

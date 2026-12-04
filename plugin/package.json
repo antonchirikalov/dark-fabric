@@ -1,0 +1,10 @@
+{
+  "name": "dark-fabric",
+  "version": "0.2.2",
+  "description": "Software dark fabric: SDLC as looped deterministic workflows",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "scripts": { "test": "node --test" },
+  "dependencies": { "pngjs": "^7.0.0", "yaml": "^2.5.0" }
+}

@@ -1,0 +1,92 @@
+name: factory-main
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: factory-main
+  cancel-in-progress: false
+jobs:
+  protect:
+    runs-on: ubuntu-latest
+    # Read-only token, persisted only here so the landed check can fetch score/grade records.
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Checker code and signers come from BEFORE this push (bootstrap uses HEAD)
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if git cat-file -e "$BEFORE:factory/bin/factory.mjs" 2>/dev/null; then
+            rm -rf factory
+            git checkout "$BEFORE" -- factory
+          fi
+          npm --prefix factory ci --omit=dev --ignore-scripts
+          node factory/bin/factory.mjs protect check --base "$BEFORE" --head "$GITHUB_SHA" --signers factory/allowed_signers
+      - name: Every first-parent commit is operator-signed or a CI-scored, SHIP-graded land
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          git fetch --quiet origin '+refs/scores/*:refs/scores/*' '+refs/grades/*:refs/grades/*'
+          node factory/bin/factory.mjs protect landed --base "$BEFORE" --head "$GITHUB_SHA" --signers factory/allowed_signers
+  full-suite:
+    needs: protect
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm --prefix factory ci --omit=dev --ignore-scripts
+      - name: Install product dependencies
+        run: if [ -f package.json ]; then npm ci && npx playwright install --with-deps chromium; fi
+      - name: Full suite + regression detection (unsigned record)
+        run: node factory/bin/factory.mjs score run main --sha "$GITHUB_SHA" --out factory-out/score-record.json || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: main-score-${{ github.sha }}
+          path: factory-out/
+          if-no-files-found: ignore
+  sign-main:
+    needs: full-suite
+    runs-on: ubuntu-latest
+    environment: factory-signing
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm --prefix factory ci --omit=dev --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: main-score-${{ github.sha }}
+          path: incoming
+      - name: Configure CI signing key
+        env:
+          FACTORY_CI_SIGNING_KEY: ${{ secrets.FACTORY_CI_SIGNING_KEY }}
+        run: |
+          install -m 600 /dev/null "$RUNNER_TEMP/ci_key"
+          printf '%s\n' "$FACTORY_CI_SIGNING_KEY" > "$RUNNER_TEMP/ci_key"
+          git config user.name factory-ci
+          git config user.email ci@factory.invalid
+          git config gpg.format ssh
+          git config user.signingkey "$RUNNER_TEMP/ci_key"
+      - name: Sign
+        run: node factory/bin/factory.mjs score sign --record incoming/score-record.json --sha "$GITHUB_SHA" --task main --screens incoming/screens

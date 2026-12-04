@@ -1,0 +1,46 @@
+name: factory-sign
+# Trusted: runs from main, holds the CI signing key (environment factory-signing, restricted to main).
+# Never installs or executes product code; re-derives L0 and L4 itself from the uploaded artifact.
+on:
+  workflow_run:
+    workflows: [factory-score]
+    types: [completed]
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    environment: factory-signing
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm --prefix factory ci --omit=dev --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          name: score-${{ github.event.workflow_run.head_sha }}
+          path: incoming
+      - name: Configure CI signing key
+        env:
+          FACTORY_CI_SIGNING_KEY: ${{ secrets.FACTORY_CI_SIGNING_KEY }}
+        run: |
+          install -m 600 /dev/null "$RUNNER_TEMP/ci_key"
+          printf '%s\n' "$FACTORY_CI_SIGNING_KEY" > "$RUNNER_TEMP/ci_key"
+          git config user.name factory-ci
+          git config user.email ci@factory.invalid
+          git config gpg.format ssh
+          git config user.signingkey "$RUNNER_TEMP/ci_key"
+      - name: Sign
+        env:
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if ! printf '%s' "$HEAD_BRANCH" | grep -Eq '^task/((T|A)-[0-9]+)-.+$'; then echo "bad branch name" >&2; exit 64; fi
+          TASK=$(printf '%s' "$HEAD_BRANCH" | sed -E 's#^task/((T|A)-[0-9]+)-.*#\1#')
+          node factory/bin/factory.mjs score sign --record incoming/score-record.json --sha "$HEAD_SHA" --task "$TASK" --screens incoming/screens

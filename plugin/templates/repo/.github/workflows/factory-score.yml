@@ -1,0 +1,39 @@
+name: factory-score
+# Runs untrusted branch code: NO secrets, read-only token. Signing happens in factory-sign (trusted, from main).
+on:
+  push:
+    branches: ['task/**']
+permissions:
+  contents: read
+concurrency:
+  group: factory-score-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Use the scorer from main, never from the branch under test
+        run: |
+          rm -rf factory
+          git checkout origin/main -- factory
+          npm --prefix factory ci --omit=dev --ignore-scripts
+      - name: Install product dependencies
+        run: if [ -f package.json ]; then npm ci && npx playwright install --with-deps chromium; fi
+      - name: Score (unsigned record, uploaded as an artifact)
+        run: |
+          if ! printf '%s' "$GITHUB_REF_NAME" | grep -Eq '^task/((T|A)-[0-9]+)-.+$'; then echo "bad branch name" >&2; exit 64; fi
+          TASK=$(printf '%s' "$GITHUB_REF_NAME" | sed -E 's#^task/((T|A)-[0-9]+)-.*#\1#')
+          node factory/bin/factory.mjs score run "$TASK" --sha "$GITHUB_SHA" --out factory-out/score-record.json || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: score-${{ github.sha }}
+          path: factory-out/
+          if-no-files-found: ignore

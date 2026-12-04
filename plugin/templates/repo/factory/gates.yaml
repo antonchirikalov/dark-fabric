@@ -1,0 +1,12 @@
+# Operator-owned. Filled when the stack ADR (ADR-001) is accepted, and committed signed.
+# The scorer reads it from origin/main only. {spec} is replaced by the acceptance spec path
+# (on main: the space-separated specs of every merged task).
+#
+# Ports: write every host port as ${FACTORY_<NAME>_PORT:-<default>} and pass the same variables to up, e2e
+# and down. Agents run these commands verbatim on the defaults, under their own compose project (the
+# worktree name); a scorer can then set its own FACTORY_* block and COMPOSE_PROJECT_NAME, so nothing an
+# agent leaves running holds the scorer's ports. `down` must remove volumes (-v).
+# unit: "npm test --silent"
+# up:   "docker compose up -d --build --wait"
+# e2e:  "npx playwright test {spec} --reporter=json"
+# down: "docker compose down -v"

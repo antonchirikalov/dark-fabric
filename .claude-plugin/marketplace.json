@@ -1,0 +1,11 @@
+{
+  "name": "dark-fabric",
+  "owner": { "name": "Anton Chirikalov" },
+  "plugins": [
+    {
+      "name": "dark-fabric",
+      "source": "./plugin",
+      "description": "Software dark fabric: installs into a repo and runs intake → architect → implement (TDD) → grade → land → build as looped deterministic workflows. Requires superpowers."
+    }
+  ]
+}

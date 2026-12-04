@@ -1,0 +1,55 @@
+# Operator-owned control bands. Agents read this from origin/main only and never edit it.
+# Changes land only as a commit signed by the operator (factory/allowed_signers, principal "operator").
+version: 1
+defaults: {style: concise, narration: "off", result: schema}
+
+pipeline:
+  - {stage: intake,     gate: human-sign}
+  - {stage: architect,  gate: auto}
+  - {stage: acceptance, gate: auto}
+  - {stage: implement,  gate: auto, tdd: required}
+  - {stage: grade,      gate: auto}
+  - {stage: land,       gate: auto}
+  - {stage: build,      gate: auto, trigger: "phase-complete"}
+
+stages:
+  intake:     {agent: dark-fabric:factory-intake,     skill: factory-intake-stage,     model: sonnet, effort: medium}
+  architect:  {agent: dark-fabric:factory-architect,  skill: factory-architect-stage,  model: opus,   effort: high}
+  acceptance: {agent: dark-fabric:factory-acceptance, skill: factory-acceptance, model: opus,   effort: high}
+  implement:
+    agent: dark-fabric:factory-implement
+    skill: factory-implement
+    attempts:
+      - {model: sonnet, effort: medium}
+      - {model: sonnet, effort: high}
+      - {model: opus,   effort: high}
+    token_cap: 800000
+  grade:      {agent: dark-fabric:factory-grade,    skill: factory-grade,    model: opus,   effort: high, graders: 1}
+  diagnose:   {agent: dark-fabric:factory-diagnose, skill: factory-diagnose, model: opus,   effort: high}
+  land:       {agent: dark-fabric:factory-land,     skill: factory-land-stage,     model: sonnet, effort: low}
+
+lanes: 4
+claims: {stale_after_hours: 4, overlap_files_max: 2}
+land:   {batch: 5}
+rework: {max: 2, determinate_extra: 1, attempts_cap: 4}
+scoring: {mode: ci}
+
+escalate:
+  one_way_doors: [stack, database, auth, tenancy, public_api]
+  always: [oracle_conflict, scope_gap, attempts_exhausted, harness_change]
+
+thresholds:
+  pixel_ssim_min: 0.80   # a sanity floor: landmarks (±landmark_px), tokens and e2e are the strict visual checks;
+                         # hand-made mockups rarely match a real render above ~0.95. A mockup annotation may set its own ssim_min.
+  landmark_px: 4
+  token_conformance: 1.0
+  e2e_pass: 1.0
+  coverage_min: 0.8
+  a11y_critical_max: 0
+
+reward:
+  lambda_cost_per_mtok: 0.05
+  lambda_escalation: 0.3
+  lambda_hours: 0.01
+improve: {min_delta: 0.05, replay_seeds: 3, sample_floor: 30, heldout_tolerance: 0.0}
+disk: {min_free_gb: 20}
