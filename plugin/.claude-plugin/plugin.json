@@ -1,6 +1,6 @@
 {
   "name": "dark-fabric",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Installs a self-improving software dark fabric into a repo: intake → architect → implement (TDD) → grade → land → build, as looped workflows. Requires the superpowers plugin.",
   "author": { "name": "Anton Chirikalov" }
 }

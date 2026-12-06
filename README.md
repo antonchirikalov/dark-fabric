@@ -48,6 +48,7 @@ Intake → Architect → Acceptance author → Ship (implement, score, grade, re
 | `/loop /factory-ship` | Implement, score and grade tasks in lanes |
 | `/loop 10m /factory-land` | Re-check and squash-merge to `main`; tag when a phase completes |
 | `/factory-status` | Current state of the factory |
+| `/factory-board` | Pipeline board: tasks by column, `--watch` to follow, `--json` to export |
 | `/factory-doctor` | Check prerequisites |
 
 CI is two-stage: an untrusted `factory-score` job runs the scoring, and a trusted `factory-sign` job signs the result via the `factory-signing` environment.

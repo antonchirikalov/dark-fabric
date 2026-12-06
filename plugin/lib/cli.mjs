@@ -2,6 +2,7 @@ const COMMANDS = {
   version: () => import('./cmd/version.mjs'),
   doctor: () => import('./cmd/doctor.mjs'),
   state: () => import('./cmd/state.mjs'),
+  board: () => import('./cmd/board.mjs'),
   claim: () => import('./cmd/claim.mjs'),
   'ship-plan': () => import('./cmd/ship-plan.mjs'),
   'land-plan': () => import('./cmd/land-plan.mjs'),

@@ -10,7 +10,7 @@ Installs a self-improving software dark fabric into a repository. Design: `docs/
 CI is two-stage: an untrusted `factory-score` job runs the scoring, and a trusted `factory-sign` job signs the result via the `factory-signing` environment.
 
 ## Run
-`/factory-intake <page>` (desktop) · `/loop 30m /factory-architect` · `/loop /factory-ship` · `/loop 10m /factory-land` · `/factory-status`.
+`/factory-intake <page>` (desktop) · `/loop 30m /factory-architect` · `/loop /factory-ship` · `/loop 10m /factory-land` · `/factory-status` · `/factory-board`.
 
 ## Develop
 `cd plugin && npm install && npm test`. Workflows live in `templates/repo/.claude/workflows/` and are tested with `test/helpers/wfharness.mjs`.

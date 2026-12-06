@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+
+- **Pipeline board**: `/factory-board` (`factory board`) shows every task in one of 8 columns in pipeline order (Queue, Prep, Dev, Review, In main, On stand, Accepted, Deferred), each tagged with its factory stage. `--watch` re-renders on an interval, `--json` and `--ndjson` export the board model for other views. Read-only: columns are derived from git refs with the same trust rules as Land, and a test proves the board never disagrees with the coarse task state. The Accepted column stays empty: this version records no client approvals. Ported from the board work by Alex Ramasheuski, adapted to this version.
+
 ## 0.2.2
 
 - **Stage skills no longer collide with commands**: the intake, architect and land stage skills were named like the `/factory-intake`, `/factory-architect` and `/factory-land` commands. Claude Code resolves `dark-fabric:<name>` to the command, so those three agents loaded the launcher text instead of their stage guide: intake returned `unchanged` without reading Confluence, and the architect and land agents were exposed to the same failure. The skills are now `factory-intake-stage`, `factory-architect-stage` and `factory-land-stage`; the commands keep their names. A structure test now fails when any skill shares its name with a command.
